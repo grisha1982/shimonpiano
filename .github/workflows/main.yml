@@ -1,0 +1,37 @@
+name: Unpack site zip
+on:
+  push:
+    branches: [main]
+    paths: ['*.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the zip
+        run: |
+          set -e
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then echo "No zip found"; exit 0; fi
+          for z in "${zips[@]}"; do
+            echo "Unpacking $z"
+            rm -rf /tmp/u && mkdir /tmp/u
+            unzip -q -o "$z" -d /tmp/u
+            f=$(find /tmp/u -maxdepth 3 -name wrangler.jsonc | head -1)
+            if [ -z "$f" ]; then echo "No wrangler.jsonc in $z"; exit 1; fi
+            src=$(dirname "$f")
+            rm -rf "$src/.git" "$src/.github" "$src/node_modules" "$src/.wrangler"
+            if [ -d "$src/public" ]; then rm -rf public; fi
+            cp -a "$src"/. .
+            git rm -q --cached "$z" 2>/dev/null || true
+            rm -f "$z"
+          done
+          git config user.name "Shimon site robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack ${zips[*]}" || echo "Nothing changed"
+          git push
