@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://shimontune.com/sitemap.xml
+Sitemap: https://shimonpiano.com/sitemap.xml
