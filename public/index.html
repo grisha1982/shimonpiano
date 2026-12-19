@@ -118,7 +118,18 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 
 <script>
 (function () {
-  try { if (localStorage.getItem('shimon_owner') === '1' || navigator.webdriver) return; } catch (e) {}
+  var owner = false;
+  try { owner = localStorage.getItem('shimon_owner') === '1'; } catch (e) {}
+  if (owner) {
+    var l = document.createElement('a');
+    l.href = '/admin';
+    l.textContent = 'אזור אישי';
+    l.setAttribute('aria-label', 'כניסה לאזור האישי');
+    l.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:50;background:#D4AF6A;color:#0A0A0B;font-weight:700;font-size:16px;text-decoration:none;padding:12px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-family:inherit';
+    document.body.appendChild(l);
+    return;
+  }
+  if (navigator.webdriver) return;
   function send(k) { try { fetch('/api/hit', { method: 'POST', keepalive: true, headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ k: k }) }).catch(function () {}); } catch (e) {} }
   var today = new Date().toLocaleDateString('en-CA'), first = false;
   try { if (localStorage.getItem('shimon_seen') !== today) { localStorage.setItem('shimon_seen', today); first = true; } } catch (e) {}
