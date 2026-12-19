@@ -42,13 +42,31 @@ async function route(request, env, url) {
 
 // ---------- counting ----------
 
+const SOURCES = new Set(['google', 'whatsapp', 'facebook', 'instagram', 'direct', 'other']);
+
 async function hit(request, env) {
-  const body = await readJson(request, 300);
+  const body = await readJson(request, 400);
   const kinds = Array.isArray(body && body.k) ? body.k.filter((k) => KINDS.has(k)).slice(0, 2) : [];
   if (!kinds.length) return json({ ok: false }, 400);
-  const day = israelDay(Date.now());
-  await env.DB.batch(kinds.map((k) =>
-    env.DB.prepare('INSERT INTO counts (day, kind, n) VALUES (?, ?, 1) ON CONFLICT(day, kind) DO UPDATE SET n = n + 1').bind(day, k)));
+  const now = Date.now();
+  const day = israelDay(now);
+  const up = 'INSERT INTO counts (day, kind, n) VALUES (?, ?, 1) ON CONFLICT(day, kind) DO UPDATE SET n = n + 1';
+  const stmts = kinds.map((k) => env.DB.prepare(up).bind(day, k));
+  // General details for the first visit of a device each day. Only totals are kept: no IP address, no visit-by-visit log.
+  if (kinds.includes('visitor')) {
+    const cf = request.cf || {};
+    const place = cf.country && cf.country !== 'IL' ? (cf.city ? cf.city + ', ' : '') + cf.country : (cf.city || cf.region || 'לא ידוע');
+    const ua = request.headers.get('user-agent') || '';
+    const device = /iPad|Tablet/i.test(ua) ? 'tablet' : (/Mobi|Android|iPhone/i.test(ua) ? 'phone' : 'computer');
+    const src = SOURCES.has(body.src) ? body.src : 'other';
+    const hour = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', hourCycle: 'h23' }).format(new Date(now));
+    const dup = 'INSERT INTO dims (day, dim, value, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, dim, value) DO UPDATE SET n = n + 1';
+    stmts.push(env.DB.prepare(dup).bind(day, 'place', String(place).slice(0, 60)));
+    stmts.push(env.DB.prepare(dup).bind(day, 'device', device));
+    stmts.push(env.DB.prepare(dup).bind(day, 'source', src));
+    stmts.push(env.DB.prepare(dup).bind(day, 'hour', hour));
+  }
+  await env.DB.batch(stmts);
   return json({ ok: true });
 }
 
@@ -58,7 +76,8 @@ async function stats(request, env) {
   const since = israelDay(now - 59 * DAY_MS);
   const rows = (await env.DB.prepare('SELECT day, kind, n FROM counts WHERE day >= ? ORDER BY day DESC').bind(since).all()).results;
   const totals = (await env.DB.prepare('SELECT kind, SUM(n) AS n, MIN(day) AS first FROM counts WHERE kind IN (\'view\',\'visitor\',\'call\',\'whatsapp\') GROUP BY kind').all()).results;
-  return json({ today: israelDay(now), rows, totals });
+  const dims = (await env.DB.prepare('SELECT dim, value, SUM(n) AS n FROM dims WHERE day >= ? GROUP BY dim, value ORDER BY n DESC').bind(israelDay(now - 29 * DAY_MS)).all()).results;
+  return json({ today: israelDay(now), rows, totals, dims });
 }
 
 // ---------- passkeys ----------
@@ -326,6 +345,7 @@ async function ensureSchema(db) {
     db.prepare('CREATE TABLE IF NOT EXISTS creds (id TEXT PRIMARY KEY, jwk TEXT NOT NULL, alg INTEGER NOT NULL, name TEXT, created INTEGER)'),
     db.prepare('CREATE TABLE IF NOT EXISTS challenges (id TEXT PRIMARY KEY, challenge TEXT NOT NULL, kind TEXT NOT NULL, created INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, expires INTEGER NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS dims (day TEXT NOT NULL, dim TEXT NOT NULL, value TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, dim, value))'),
   ]);
   schemaReady = true;
 }

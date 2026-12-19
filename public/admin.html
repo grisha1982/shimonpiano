@@ -34,6 +34,12 @@ th,td{padding:9px 8px;border-bottom:1px solid #2E2A22;text-align:center}
 th{color:#E6C887;font-weight:700}
 td:first-child,th:first-child{text-align:right}
 .zero td{color:#6E675A}
+.dl{padding:5px 0}
+.dl .top{display:flex;justify-content:space-between;gap:8px}
+.dl .top span:last-child{white-space:nowrap;color:#D6CEBD}
+#dims{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.dl .b{height:5px;background:#D4AF6A;border-radius:3px;margin-top:4px;opacity:.85}
+.empty{color:#9E9483;font-size:15px}
 .note{color:#9E9483;font-size:14px;margin-top:20px}
 .hidden{display:none}
 </style>
@@ -82,6 +88,9 @@ td:first-child,th:first-child{text-align:right}
 
 <div id="dash" class="hidden">
   <div class="periods" id="periods"></div>
+  <h2>פרטים על הכניסות</h2>
+  <p class="sub" style="margin:-6px 0 14px">30 הימים האחרונים, לפי מבקרים. המיקום משוער לפי הרשת, ובטלפון סלולרי הוא לפעמים עיר אחרת.</p>
+  <div class="periods" id="dims"></div>
   <h2>14 הימים האחרונים</h2>
   <div style="overflow-x:auto"><table id="days"><thead><tr><th>תאריך</th><th>מבקרים</th><th>צפיות</th><th>לחיצות על הטלפון</th><th>לחיצות על וואטסאפ</th></tr></thead><tbody></tbody></table></div>
   <p class="note">מבקרים: אנשים שונים ביום (כל מכשיר נספר פעם אחת ביום). צפיות: כל פתיחה של האתר. לחיצה על הטלפון או על וואטסאפ סופרת את הלחיצה, גם אם בסוף לא התקשרו או לא שלחו. כניסות שלך מהמכשיר הזה לא נספרות.</p>
@@ -206,6 +215,14 @@ td:first-child,th:first-child{text-align:right}
         return '<div class="card"><div class="t">' + p[0] + '</div>' +
           row('מבקרים', o.visitor) + row('צפיות באתר', o.view) + row('לחיצות על הטלפון', o.call) + row('לחיצות על וואטסאפ', o.whatsapp) + '</div>';
       }).join('');
+      var lists = dimLists(d.dims || [], byDay, dayBefore);
+      $('dims').innerHTML = lists.map(function (L) {
+        var tot = L[1].reduce(function (a, x) { return a + x[1]; }, 0), mx = L[1].reduce(function (a, x) { return Math.max(a, x[1]); }, 1);
+        var body = tot ? L[1].map(function (x) {
+          return '<div class="dl"><div class="top"><span>' + esc(x[0]) + '</span><span>' + x[1] + ' (' + Math.round(100 * x[1] / tot) + '%)</span></div><div class="b" style="width:' + Math.round(100 * x[1] / mx) + '%"></div></div>';
+        }).join('') : '<div class="empty">עוד אין נתונים</div>';
+        return '<div class="card"><div class="t">' + L[0] + '</div>' + body + '</div>';
+      }).join('');
       var max = 1, days = [];
       for (var i = 0; i < 14; i++) { var k = dayBefore(i); var v = byDay[k] || {}; days.push([k, v]); max = Math.max(max, v.visitor || 0); }
       $('days').tBodies[0].innerHTML = days.map(function (x) {
@@ -216,6 +233,25 @@ td:first-child,th:first-child{text-align:right}
       show('dash');
     });
   }
+  var CITY = { 'hadera': 'חדרה', 'haifa': 'חיפה', 'netanya': 'נתניה', 'tel aviv': 'תל אביב', 'kfar saba': 'כפר סבא', 'herzliya': 'הרצליה', 'raanana': 'רעננה', "ra'anana": 'רעננה', 'petah tikva': 'פתח תקווה', 'jerusalem': 'ירושלים', 'rishon lezion': 'ראשון לציון', 'ramat gan': 'רמת גן', 'holon': 'חולון', 'pardes hanna-karkur': 'פרדס חנה-כרכור', 'pardes hanna': 'פרדס חנה', 'binyamina': 'בנימינה', 'caesarea': 'קיסריה', 'or akiva': 'אור עקיבא', 'umm al-fahm': 'אום אל-פחם', 'kafr qara': 'כפר קרע', 'hod hasharon': 'הוד השרון', 'even yehuda': 'אבן יהודה', 'kadima': 'קדימה', 'tira': 'טירה', 'tayibe': 'טייבה', 'rosh haayin': 'ראש העין', 'zikhron yaakov': 'זכרון יעקב', "zikhron ya'akov": 'זכרון יעקב', 'zichron yaakov': 'זכרון יעקב' };
+  var NAMES = { device: { phone: 'טלפון', computer: 'מחשב', tablet: 'טאבלט' }, source: { google: 'גוגל', whatsapp: 'וואטסאפ', facebook: 'פייסבוק', instagram: 'אינסטגרם', direct: 'ישירות', other: 'אתר אחר' } };
+  function dimLists(dims, byDay, dayBefore) {
+    var g = { place: {}, device: {}, source: {}, slot: {} };
+    dims.forEach(function (r) {
+      if (r.dim === 'hour') {
+        var h = Number(r.value), slot = h >= 6 && h < 12 ? 'בוקר (6 עד 12)' : h >= 12 && h < 17 ? 'צהריים (12 עד 17)' : h >= 17 && h < 22 ? 'ערב (17 עד 22)' : 'לילה (22 עד 6)';
+        g.slot[slot] = (g.slot[slot] || 0) + r.n;
+      } else if (g[r.dim]) {
+        var name = r.dim === 'place' ? (CITY[String(r.value).toLowerCase()] || r.value) : ((NAMES[r.dim] || {})[r.value] || r.value);
+        g[r.dim][name] = (g[r.dim][name] || 0) + r.n;
+      }
+    });
+    var WD = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'], wd = {};
+    for (var i = 0; i < 30; i++) { var k = dayBefore(i), n = (byDay[k] || {}).visitor || 0; if (n) { var w = WD[new Date(k + 'T12:00:00Z').getUTCDay()]; wd[w] = (wd[w] || 0) + n; } }
+    function top(o, limit) { return Object.keys(o).map(function (k) { return [k, o[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, limit || 8); }
+    return [['מאיפה בערך', top(g.place, 8)], ['איך הגיעו', top(g.source)], ['מכשיר', top(g.device)], ['מתי ביום', top(g.slot)], ['איזה יום בשבוע', WD.filter(function (w) { return wd[w]; }).map(function (w) { return [w, wd[w]]; })]];
+  }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function row(label, n) { return '<div class="row"><span>' + label + '</span><b>' + n + '</b></div>'; }
   function fmt(day) { var p = day.split('-'); return Number(p[2]) + '.' + Number(p[1]) + '.' + p[0]; }
 

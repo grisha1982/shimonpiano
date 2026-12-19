@@ -130,10 +130,21 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
     return;
   }
   if (navigator.webdriver) return;
-  function send(k) { try { fetch('/api/hit', { method: 'POST', keepalive: true, headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ k: k }) }).catch(function () {}); } catch (e) {} }
+  function send(k, src) { try { fetch('/api/hit', { method: 'POST', keepalive: true, headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ k: k, src: src }) }).catch(function () {}); } catch (e) {} }
+  function source() {
+    var r = '', q = '';
+    try { r = (document.referrer || '').toLowerCase(); q = (new URLSearchParams(location.search).get('utm_source') || '').toLowerCase(); } catch (e) {}
+    var t = q + ' ' + r;
+    if (/whatsapp/.test(t)) return 'whatsapp';
+    if (/google/.test(t)) return 'google';
+    if (/facebook|fb\.|messenger/.test(t)) return 'facebook';
+    if (/instagram/.test(t)) return 'instagram';
+    if (!r || r.indexOf(location.host) > -1) return q ? 'other' : 'direct';
+    return 'other';
+  }
   var today = new Date().toLocaleDateString('en-CA'), first = false;
   try { if (localStorage.getItem('shimon_seen') !== today) { localStorage.setItem('shimon_seen', today); first = true; } } catch (e) {}
-  send(first ? ['view', 'visitor'] : ['view']);
+  send(first ? ['view', 'visitor'] : ['view'], first ? source() : undefined);
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
     if (!a) return;
