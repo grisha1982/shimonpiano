@@ -48,9 +48,19 @@ td:first-child,th:first-child{text-align:right}
 <div id="loading" class="box">טוען…</div>
 
 <div id="login" class="box hidden">
-  <p style="margin:0 0 18px">כניסה עם טביעת האצבע או זיהוי הפנים של המכשיר.</p>
-  <button class="btn" id="loginBtn" type="button">כניסה עם טביעת אצבע</button>
-  <div class="msg" id="loginMsg"></div>
+  <div id="fpPart">
+    <p style="margin:0 0 18px">כניסה עם טביעת האצבע או זיהוי הפנים של המכשיר.</p>
+    <button class="btn" id="loginBtn" type="button">כניסה עם טביעת אצבע</button>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+  <form id="pwPart" class="hidden" style="margin-top:8px">
+    <p class="sub" id="pwOr" style="margin:6px 0 4px">או כניסה עם סיסמה, מכל מכשיר</p>
+    <label for="pw">סיסמה</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button class="btn ghost" id="pwBtn" type="submit" style="font-size:17px;padding:12px 22px">כניסה עם סיסמה</button>
+    <div class="msg" id="pwMsg"></div>
+  </form>
+  <p id="toSetup" class="hidden" style="margin:18px 0 0;font-size:15px"><a href="#" id="toSetupLink">רישום טביעת אצבע במכשיר הזה</a></p>
 </div>
 
 <div id="setup" class="box hidden">
@@ -97,7 +107,15 @@ td:first-child,th:first-child{text-align:right}
     api('/api/auth/status').then(function (s) {
       state = s;
       if (s.loggedIn) return dashboard();
-      if (s.hasCreds) { show('login'); if (!supported) say('loginMsg', 'הדפדפן הזה לא תומך בכניסה עם טביעת אצבע.', true); return; }
+      if (s.hasCreds || s.passwordOpen) {
+        $('fpPart').classList.toggle('hidden', !s.hasCreds);
+        $('pwPart').classList.toggle('hidden', !s.passwordOpen);
+        $('pwOr').textContent = s.hasCreds ? 'או כניסה עם סיסמה, מכל מכשיר' : 'כניסה עם סיסמה';
+        $('toSetup').classList.toggle('hidden', !s.setupOpen);
+        show('login');
+        if (s.hasCreds && !supported) say('loginMsg', 'הדפדפן הזה לא תומך בכניסה עם טביעת אצבע.', true);
+        return;
+      }
       if (s.setupOpen) { $('setupTitle').textContent = 'רישום טביעת אצבע בפעם הראשונה'; show('setup'); return; }
       show('closed');
     }).catch(function () { say('loginMsg', 'אין חיבור לשרת. נסה שוב בעוד רגע.', true); show('login'); });
@@ -153,6 +171,17 @@ td:first-child,th:first-child{text-align:right}
       say('setupMsg', t, true);
     }).then(function () { btn.disabled = false; });
   };
+
+  $('pwPart').onsubmit = function (ev) {
+    ev.preventDefault();
+    var btn = $('pwBtn'); btn.disabled = true; say('pwMsg', '');
+    api('/api/auth/password', { password: $('pw').value }).then(function (r) {
+      if (r.ok) { $('pw').value = ''; dashboard(); return; }
+      if (r.error === 'locked') say('pwMsg', 'היו יותר מדי ניסיונות היום. אפשר להיכנס עם טביעת אצבע, או לנסות שוב מחר.', true);
+      else say('pwMsg', 'הסיסמה לא נכונה.', true);
+    }).catch(function () { say('pwMsg', 'הכניסה לא הצליחה. נסה שוב.', true); }).then(function () { btn.disabled = false; });
+  };
+  $('toSetupLink').onclick = function (ev) { ev.preventDefault(); $('setupTitle').textContent = 'רישום טביעת אצבע במכשיר הזה'; show('setup'); };
 
   $('logout').onclick = function () { api('/api/auth/logout', {}).then(start); };
   $('addDevice').onclick = function () {

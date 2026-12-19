@@ -35,6 +35,7 @@ async function route(request, env, url) {
   if (p === '/api/auth/login/options' && m === 'POST') return loginOptions(request, env, url);
   if (p === '/api/auth/login/verify' && m === 'POST') return loginVerify(request, env, url);
   if (p === '/api/auth/logout' && m === 'POST') return logout(request, env);
+  if (p === '/api/auth/password' && m === 'POST') return passwordLogin(request, env);
   if (p === '/api/admin/stats' && m === 'GET') return stats(request, env);
   return json({ error: 'not found' }, 404);
 }
@@ -64,7 +65,7 @@ async function stats(request, env) {
 
 async function status(request, env) {
   const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM creds').first();
-  return json({ loggedIn: await sessionOk(request, env), hasCreds: (c && c.n) > 0, setupOpen: !!env.SETUP_CODE });
+  return json({ loggedIn: await sessionOk(request, env), hasCreds: (c && c.n) > 0, setupOpen: !!env.SETUP_CODE, passwordOpen: !!env.ADMIN_PASSWORD });
 }
 
 function rpIdFor(url) {
@@ -181,6 +182,27 @@ async function loginVerify(request, env, url) {
   const ok = await verifySig(JSON.parse(cred.jwk), cred.alg, unb64u(body.signature), signed);
   if (!ok) return json({ error: 'signature' }, 403);
   return json({ ok: true }, 200, { 'set-cookie': await newSession(env) });
+}
+
+// Password sign-in: checked against the Cloudflare secret ADMIN_PASSWORD. Wrong tries are limited per network and per day.
+async function passwordLogin(request, env) {
+  if (!env.ADMIN_PASSWORD) return json({ error: 'off' }, 403);
+  const body = await readJson(request, 2000);
+  const pw = body && typeof body.password === 'string' ? body.password : '';
+  const day = israelDay(Date.now());
+  const ip = request.headers.get('cf-connecting-ip') || 'local';
+  const ipKey = 'pwfail-' + b64u(await sha256(enc.encode(ip))).slice(0, 12);
+  const fails = (await env.DB.prepare("SELECT kind, n FROM counts WHERE day = ? AND (kind = ? OR kind = 'pwfail-all')").bind(day, ipKey).all()).results;
+  const mine = (fails.find((r) => r.kind === ipKey) || {}).n || 0;
+  const all = (fails.find((r) => r.kind === 'pwfail-all') || {}).n || 0;
+  if (mine >= 8 || all >= 60) return json({ error: 'locked' }, 429);
+  const a = await sha256(enc.encode(pw));
+  const b = await sha256(enc.encode(String(env.ADMIN_PASSWORD)));
+  if (pw && equalBytes(a, b)) return json({ ok: true }, 200, { 'set-cookie': await newSession(env) });
+  const up = 'INSERT INTO counts (day, kind, n) VALUES (?, ?, 1) ON CONFLICT(day, kind) DO UPDATE SET n = n + 1';
+  await env.DB.batch([env.DB.prepare(up).bind(day, ipKey), env.DB.prepare(up).bind(day, 'pwfail-all')]);
+  await new Promise((r) => setTimeout(r, 1000));
+  return json({ error: 'wrong', left: Math.max(0, 7 - mine) }, 403);
 }
 
 async function logout(request, env) {
