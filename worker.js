@@ -37,6 +37,7 @@ async function route(request, env, url) {
   if (p === '/api/auth/logout' && m === 'POST') return logout(request, env);
   if (p === '/api/auth/password' && m === 'POST') return passwordLogin(request, env);
   if (p === '/api/admin/stats' && m === 'GET') return stats(request, env);
+  if (p === '/api/admin/reset' && m === 'POST') return resetCounts(request, env);
   return json({ error: 'not found' }, 404);
 }
 
@@ -78,6 +79,18 @@ async function stats(request, env) {
   const totals = (await env.DB.prepare('SELECT kind, SUM(n) AS n, MIN(day) AS first FROM counts WHERE kind IN (\'view\',\'visitor\',\'call\',\'whatsapp\') GROUP BY kind').all()).results;
   const dims = (await env.DB.prepare('SELECT dim, value, SUM(n) AS n FROM dims WHERE day >= ? GROUP BY dim, value ORDER BY n DESC').bind(israelDay(now - 29 * DAY_MS)).all()).results;
   return json({ today: israelDay(now), rows, totals, dims });
+}
+
+// Wipes the visit and click counts (and their details). Sign-in safety counters are kept.
+async function resetCounts(request, env) {
+  if (!(await sessionOk(request, env))) return json({ error: 'login' }, 401);
+  const body = await readJson(request, 400);
+  if (!body || body.confirm !== 'reset') return json({ ok: false }, 400);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM counts WHERE kind IN ('view','visitor','call','whatsapp')"),
+    env.DB.prepare('DELETE FROM dims'),
+  ]);
+  return json({ ok: true });
 }
 
 // ---------- passkeys ----------

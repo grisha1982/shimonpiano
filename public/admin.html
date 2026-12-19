@@ -41,6 +41,8 @@ td:first-child,th:first-child{text-align:right}
 .dl .b{height:5px;background:#D4AF6A;border-radius:3px;margin-top:4px;opacity:.85}
 .empty{color:#9E9483;font-size:15px}
 .note{color:#9E9483;font-size:14px;margin-top:20px}
+.btn.danger{background:#8E2B22;color:#F5F0E6}
+.resetbox{margin-top:28px;border-top:1px solid #2A2620;padding-top:18px}
 .hidden{display:none}
 </style>
 </head>
@@ -94,6 +96,15 @@ td:first-child,th:first-child{text-align:right}
   <h2>14 הימים האחרונים</h2>
   <div style="overflow-x:auto"><table id="days"><thead><tr><th>תאריך</th><th>מבקרים</th><th>צפיות</th><th>לחיצות על הטלפון</th><th>לחיצות על וואטסאפ</th></tr></thead><tbody></tbody></table></div>
   <p class="note">מבקרים: אנשים שונים ביום (כל מכשיר נספר פעם אחת ביום). צפיות: כל פתיחה של האתר. לחיצה על הטלפון או על וואטסאפ סופרת את הלחיצה, גם אם בסוף לא התקשרו או לא שלחו. כניסות שלך מהמכשיר הזה לא נספרות.</p>
+  <div class="resetbox">
+    <button class="btn ghost" id="resetBtn" type="button">איפוס מונה הכניסות</button>
+    <div id="resetAsk" class="hidden">
+      <p style="margin:0 0 12px;font-weight:700">בטוח שאתה רוצה לאפס? כל הכניסות, הצפיות והלחיצות יימחקו, ואי אפשר יהיה לשחזר אותן.</p>
+      <button class="btn danger" id="resetYes" type="button" style="font-size:16px;padding:10px 18px">כן, לאפס</button>
+      <button class="btn ghost" id="resetNo" type="button">ביטול</button>
+    </div>
+    <div class="msg" id="resetMsg"></div>
+  </div>
 </div>
 </div>
 
@@ -193,6 +204,17 @@ td:first-child,th:first-child{text-align:right}
   $('toSetupLink').onclick = function (ev) { ev.preventDefault(); $('setupTitle').textContent = 'רישום טביעת אצבע במכשיר הזה'; show('setup'); };
 
   $('logout').onclick = function () { api('/api/auth/logout', {}).then(start); };
+  $('resetBtn').onclick = function () { $('resetBtn').classList.add('hidden'); $('resetAsk').classList.remove('hidden'); say('resetMsg', ''); };
+  $('resetNo').onclick = function () { $('resetAsk').classList.add('hidden'); $('resetBtn').classList.remove('hidden'); };
+  $('resetYes').onclick = function () {
+    var btn = $('resetYes'); btn.disabled = true;
+    api('/api/admin/reset', { confirm: 'reset' }).then(function (r) {
+      if (r._status === 401) { start(); return; }
+      if (!r.ok) throw new Error('fail');
+      $('resetAsk').classList.add('hidden'); $('resetBtn').classList.remove('hidden');
+      dashboard(); say('resetMsg', 'המונה אופס.');
+    }).catch(function () { say('resetMsg', 'האיפוס לא הצליח. נסה שוב.', true); }).then(function () { btn.disabled = false; });
+  };
   $('addDevice').onclick = function () {
     if (!state.setupOpen) { show('closed'); $('closed').firstElementChild.textContent = 'כדי להוסיף מכשיר, מוסיפים שוב בקלאודפלר משתנה סודי בשם SETUP_CODE.'; return; }
     $('setupTitle').textContent = 'הוספת טביעת אצבע ממכשיר נוסף'; show('setup');
