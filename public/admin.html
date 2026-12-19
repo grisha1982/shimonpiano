@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>אזור אישי – שמעון שלאונסקי</title>
+<link href="https://fonts.googleapis.com/css2?family=Bellefair&amp;family=Assistant:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0A0A0B;color:#F5F0E6;font-family:'Assistant',system-ui,sans-serif;font-size:17px;line-height:1.5}
+a{color:#E6C887}
+.wrap{max-width:960px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #2E2A22;padding-bottom:16px;margin-bottom:28px}
+h1{font-family:'Bellefair',serif;font-weight:400;font-size:clamp(30px,5vw,42px);margin:0;line-height:1.1}
+h2{font-family:'Bellefair',serif;font-weight:400;font-size:28px;margin:36px 0 14px}
+.sub{color:#B9AE98;font-size:15px}
+.box{background:#17161A;border:1px solid #2E2A22;border-radius:4px;padding:26px;max-width:520px;margin:40px auto;text-align:center}
+.btn{background:#D4AF6A;color:#0A0A0B;border:0;font:inherit;font-weight:700;padding:14px 26px;border-radius:2px;cursor:pointer;font-size:18px}
+.btn.ghost{background:transparent;color:#F5F0E6;border:1.5px solid #6B5A33;font-size:15px;padding:9px 16px}
+.btn:disabled{opacity:.6;cursor:wait}
+input{font:inherit;width:100%;padding:12px 14px;margin:8px 0 14px;background:#0F0F11;border:1px solid #3A342A;border-radius:2px;color:#F5F0E6}
+label{display:block;text-align:right;font-weight:700;margin-top:6px}
+.msg{min-height:24px;margin-top:14px;color:#E6C887}
+.err{color:#F0A08C}
+.periods{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.card{background:#17161A;border:1px solid #2E2A22;border-radius:4px;padding:18px}
+.card .t{color:#E6C887;font-weight:700;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #222026}
+.row:last-child{border-bottom:0}
+.row b{font-family:'Bellefair',serif;font-size:24px;font-weight:400;color:#F5F0E6;line-height:1.1}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:9px 8px;border-bottom:1px solid #2E2A22;text-align:center}
+th{color:#E6C887;font-weight:700}
+td:first-child,th:first-child{text-align:right}
+.zero td{color:#6E675A}
+.note{color:#9E9483;font-size:14px;margin-top:20px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>אזור אישי</h1><div class="sub">shimonpiano.com · כניסות ולחיצות</div></div>
+  <div id="topbtns" class="hidden"><button class="btn ghost" id="addDevice" type="button">הוספת מכשיר</button> <button class="btn ghost" id="logout" type="button">יציאה</button></div>
+</header>
+
+<div id="loading" class="box">טוען…</div>
+
+<div id="login" class="box hidden">
+  <p style="margin:0 0 18px">כניסה עם טביעת האצבע או זיהוי הפנים של המכשיר.</p>
+  <button class="btn" id="loginBtn" type="button">כניסה עם טביעת אצבע</button>
+  <div class="msg" id="loginMsg"></div>
+</div>
+
+<div id="setup" class="box hidden">
+  <p style="margin:0 0 6px;font-weight:700" id="setupTitle">רישום טביעת אצבע בפעם הראשונה</p>
+  <p class="sub" style="margin:0 0 14px">הקוד הוא הקוד שהגדרת בקלאודפלר בשם SETUP_CODE.</p>
+  <form id="setupForm">
+    <label for="code">קוד הגדרה</label>
+    <input id="code" type="password" autocomplete="off" required>
+    <label for="devName">שם המכשיר</label>
+    <input id="devName" type="text" maxlength="40" placeholder="למשל: הטלפון של גרישה">
+    <button class="btn" id="setupBtn" type="submit">רישום טביעת אצבע במכשיר הזה</button>
+  </form>
+  <div class="msg" id="setupMsg"></div>
+</div>
+
+<div id="closed" class="box hidden">
+  <p style="margin:0">עוד לא נרשמה טביעת אצבע, והרישום סגור. כדי לפתוח אותו מוסיפים בקלאודפלר משתנה סודי בשם SETUP_CODE.</p>
+</div>
+
+<div id="dash" class="hidden">
+  <div class="periods" id="periods"></div>
+  <h2>14 הימים האחרונים</h2>
+  <div style="overflow-x:auto"><table id="days"><thead><tr><th>תאריך</th><th>מבקרים</th><th>צפיות</th><th>לחיצות על הטלפון</th><th>לחיצות על וואטסאפ</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">מבקרים: אנשים שונים ביום (כל מכשיר נספר פעם אחת ביום). צפיות: כל פתיחה של האתר. לחיצה על הטלפון או על וואטסאפ סופרת את הלחיצה, גם אם בסוף לא התקשרו או לא שלחו. כניסות שלך מהמכשיר הזה לא נספרות.</p>
+</div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function show(id) { ['loading', 'login', 'setup', 'closed', 'dash'].forEach(function (x) { $(x).classList.toggle('hidden', x !== id); }); $('topbtns').classList.toggle('hidden', id !== 'dash'); }
+  function b64uToBuf(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var bin = atob(s), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a.buffer; }
+  function bufToB64u(b) { var a = new Uint8Array(b), s = ''; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function api(path, body) {
+    return fetch(path, body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); });
+  }
+  function say(id, text, bad) { var m = $(id); m.textContent = text; m.classList.toggle('err', !!bad); }
+  var supported = !!(window.PublicKeyCredential && navigator.credentials);
+  var state = {};
+
+  function start() {
+    show('loading');
+    api('/api/auth/status').then(function (s) {
+      state = s;
+      if (s.loggedIn) return dashboard();
+      if (s.hasCreds) { show('login'); if (!supported) say('loginMsg', 'הדפדפן הזה לא תומך בכניסה עם טביעת אצבע.', true); return; }
+      if (s.setupOpen) { $('setupTitle').textContent = 'רישום טביעת אצבע בפעם הראשונה'; show('setup'); return; }
+      show('closed');
+    }).catch(function () { say('loginMsg', 'אין חיבור לשרת. נסה שוב בעוד רגע.', true); show('login'); });
+  }
+
+  $('loginBtn').onclick = function () {
+    var btn = this; btn.disabled = true; say('loginMsg', '');
+    api('/api/auth/login/options', {}).then(function (o) {
+      if (!o.publicKey) throw new Error('options');
+      var pk = o.publicKey;
+      pk.challenge = b64uToBuf(pk.challenge);
+      pk.allowCredentials = (pk.allowCredentials || []).map(function (c) { return { type: c.type, id: b64uToBuf(c.id) }; });
+      return navigator.credentials.get({ publicKey: pk }).then(function (cred) {
+        return api('/api/auth/login/verify', {
+          challengeId: o.challengeId, id: cred.id,
+          clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+          authenticatorData: bufToB64u(cred.response.authenticatorData),
+          signature: bufToB64u(cred.response.signature)
+        });
+      });
+    }).then(function (r) {
+      if (!r.ok) throw new Error(r.error || 'login');
+      dashboard();
+    }).catch(function (e) {
+      say('loginMsg', e && e.name === 'NotAllowedError' ? 'הכניסה בוטלה. אפשר לנסות שוב.' : 'הכניסה לא הצליחה. נסה שוב.', true);
+    }).then(function () { btn.disabled = false; });
+  };
+
+  $('setupForm').onsubmit = function (ev) {
+    ev.preventDefault();
+    if (!supported) { say('setupMsg', 'הדפדפן הזה לא תומך בטביעת אצבע.', true); return; }
+    var btn = $('setupBtn'); btn.disabled = true; say('setupMsg', '');
+    var code = $('code').value, name = $('devName').value || 'מכשיר';
+    api('/api/auth/register/options', { code: code }).then(function (o) {
+      if (o._status === 403) throw new Error('code');
+      var pk = o.publicKey;
+      pk.challenge = b64uToBuf(pk.challenge);
+      pk.user.id = b64uToBuf(pk.user.id);
+      pk.excludeCredentials = (pk.excludeCredentials || []).map(function (c) { return { type: c.type, id: b64uToBuf(c.id) }; });
+      return navigator.credentials.create({ publicKey: pk }).then(function (cred) {
+        return api('/api/auth/register/verify', {
+          code: code, name: name, challengeId: o.challengeId, id: cred.id,
+          clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+          attestationObject: bufToB64u(cred.response.attestationObject)
+        });
+      });
+    }).then(function (r) {
+      if (!r.ok) throw new Error(r.error || 'register');
+      $('code').value = '';
+      dashboard();
+    }).catch(function (e) {
+      var t = e && e.message === 'code' ? 'הקוד לא נכון.' : (e && e.name === 'InvalidStateError' ? 'המכשיר הזה כבר רשום.' : (e && e.name === 'NotAllowedError' ? 'הרישום בוטל. אפשר לנסות שוב.' : 'הרישום לא הצליח. נסה שוב.'));
+      say('setupMsg', t, true);
+    }).then(function () { btn.disabled = false; });
+  };
+
+  $('logout').onclick = function () { api('/api/auth/logout', {}).then(start); };
+  $('addDevice').onclick = function () {
+    if (!state.setupOpen) { show('closed'); $('closed').firstElementChild.textContent = 'כדי להוסיף מכשיר, מוסיפים שוב בקלאודפלר משתנה סודי בשם SETUP_CODE.'; return; }
+    $('setupTitle').textContent = 'הוספת טביעת אצבע ממכשיר נוסף'; show('setup');
+  };
+
+  function dashboard() {
+    try { localStorage.setItem('shimon_owner', '1'); } catch (e) {}
+    api('/api/admin/stats').then(function (d) {
+      if (d._status === 401) { start(); return; }
+      state.loggedIn = true;
+      var byDay = {};
+      d.rows.forEach(function (r) { (byDay[r.day] = byDay[r.day] || {})[r.kind] = r.n; });
+      function sum(fromDay) { var o = { visitor: 0, view: 0, call: 0, whatsapp: 0 }; Object.keys(byDay).forEach(function (k) { if (k >= fromDay) Object.keys(o).forEach(function (x) { o[x] += byDay[k][x] || 0; }); }); return o; }
+      function dayBefore(n) { var t = new Date(d.today + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - n); return t.toISOString().slice(0, 10); }
+      var all = { visitor: 0, view: 0, call: 0, whatsapp: 0 }, first = '';
+      d.totals.forEach(function (t) { all[t.kind] = t.n; if (!first || t.first < first) first = t.first; });
+      var periods = [['היום', sum(d.today)], ['7 ימים אחרונים', sum(dayBefore(6))], ['30 ימים אחרונים', sum(dayBefore(29))], [first ? 'מאז ' + fmt(first) : 'מתחילת המדידה', all]];
+      $('periods').innerHTML = periods.map(function (p) {
+        var o = p[1];
+        return '<div class="card"><div class="t">' + p[0] + '</div>' +
+          row('מבקרים', o.visitor) + row('צפיות באתר', o.view) + row('לחיצות על הטלפון', o.call) + row('לחיצות על וואטסאפ', o.whatsapp) + '</div>';
+      }).join('');
+      var max = 1, days = [];
+      for (var i = 0; i < 14; i++) { var k = dayBefore(i); var v = byDay[k] || {}; days.push([k, v]); max = Math.max(max, v.visitor || 0); }
+      $('days').tBodies[0].innerHTML = days.map(function (x) {
+        var v = x[1];
+        var z = !(v.visitor || v.view || v.call || v.whatsapp);
+        return '<tr' + (z ? ' class="zero"' : '') + '><td>' + fmt(x[0]) + '</td><td>' + (v.visitor || 0) + '</td><td>' + (v.view || 0) + '</td><td>' + (v.call || 0) + '</td><td>' + (v.whatsapp || 0) + '</td></tr>';
+      }).join('');
+      show('dash');
+    });
+  }
+  function row(label, n) { return '<div class="row"><span>' + label + '</span><b>' + n + '</b></div>'; }
+  function fmt(day) { var p = day.split('-'); return Number(p[2]) + '.' + Number(p[1]) + '.' + p[0]; }
+
+  start();
+})();
+</script>
+</body>
+</html>

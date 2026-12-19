@@ -116,5 +116,21 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 }
 </script>
 
+<script>
+(function () {
+  try { if (localStorage.getItem('shimon_owner') === '1' || navigator.webdriver) return; } catch (e) {}
+  function send(k) { try { fetch('/api/hit', { method: 'POST', keepalive: true, headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ k: k }) }).catch(function () {}); } catch (e) {} }
+  var today = new Date().toLocaleDateString('en-CA'), first = false;
+  try { if (localStorage.getItem('shimon_seen') !== today) { localStorage.setItem('shimon_seen', today); first = true; } } catch (e) {}
+  send(first ? ['view', 'visitor'] : ['view']);
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (h.indexOf('tel:') === 0) send(['call']);
+    else if (h.indexOf('wa.me') > -1 || h.indexOf('whatsapp') > -1) send(['whatsapp']);
+  }, true);
+})();
+</script>
 </body>
 </html>
