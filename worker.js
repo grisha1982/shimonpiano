@@ -52,7 +52,13 @@ async function hit(request, env) {
   const now = Date.now();
   const day = israelDay(now);
   const up = 'INSERT INTO counts (day, kind, n) VALUES (?, ?, 1) ON CONFLICT(day, kind) DO UPDATE SET n = n + 1';
-  const stmts = kinds.map((k) => env.DB.prepare(up).bind(day, k));
+  // Visits from Israel are also counted under the same names with _il, so the private area can show Israel only.
+  const il = (request.cf || {}).country === 'IL';
+  const stmts = [];
+  kinds.forEach((k) => {
+    stmts.push(env.DB.prepare(up).bind(day, k));
+    if (il) stmts.push(env.DB.prepare(up).bind(day, k + '_il'));
+  });
   // General details for the first visit of a device each day. Only totals are kept: no IP address, no visit-by-visit log.
   if (kinds.includes('visitor')) {
     const cf = request.cf || {};
@@ -62,10 +68,11 @@ async function hit(request, env) {
     const src = SOURCES.has(body.src) ? body.src : 'other';
     const hour = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', hourCycle: 'h23' }).format(new Date(now));
     const dup = 'INSERT INTO dims (day, dim, value, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, dim, value) DO UPDATE SET n = n + 1';
-    stmts.push(env.DB.prepare(dup).bind(day, 'place', String(place).slice(0, 60)));
-    stmts.push(env.DB.prepare(dup).bind(day, 'device', device));
-    stmts.push(env.DB.prepare(dup).bind(day, 'source', src));
-    stmts.push(env.DB.prepare(dup).bind(day, 'hour', hour));
+    const details = [['place', String(place).slice(0, 60)], ['device', device], ['source', src], ['hour', hour]];
+    details.forEach(([dim, value]) => {
+      stmts.push(env.DB.prepare(dup).bind(day, dim, value));
+      if (il) stmts.push(env.DB.prepare(dup).bind(day, dim + '_il', value));
+    });
   }
   await env.DB.batch(stmts);
   return json({ ok: true });
@@ -76,7 +83,7 @@ async function stats(request, env) {
   const now = Date.now();
   const since = israelDay(now - 59 * DAY_MS);
   const rows = (await env.DB.prepare('SELECT day, kind, n FROM counts WHERE day >= ? ORDER BY day DESC').bind(since).all()).results;
-  const totals = (await env.DB.prepare('SELECT kind, SUM(n) AS n, MIN(day) AS first FROM counts WHERE kind IN (\'view\',\'visitor\',\'call\',\'whatsapp\') GROUP BY kind').all()).results;
+  const totals = (await env.DB.prepare('SELECT kind, SUM(n) AS n, MIN(day) AS first FROM counts WHERE kind IN (\'view\',\'visitor\',\'call\',\'whatsapp\',\'view_il\',\'visitor_il\',\'call_il\',\'whatsapp_il\') GROUP BY kind').all()).results;
   const dims = (await env.DB.prepare('SELECT dim, value, SUM(n) AS n FROM dims WHERE day >= ? GROUP BY dim, value ORDER BY n DESC').bind(israelDay(now - 29 * DAY_MS)).all()).results;
   return json({ today: israelDay(now), rows, totals, dims });
 }
@@ -87,7 +94,7 @@ async function resetCounts(request, env) {
   const body = await readJson(request, 400);
   if (!body || body.confirm !== 'reset') return json({ ok: false }, 400);
   await env.DB.batch([
-    env.DB.prepare("DELETE FROM counts WHERE kind IN ('view','visitor','call','whatsapp')"),
+    env.DB.prepare("DELETE FROM counts WHERE kind IN ('view','visitor','call','whatsapp','view_il','visitor_il','call_il','whatsapp_il')"),
     env.DB.prepare('DELETE FROM dims'),
   ]);
   return json({ ok: true });

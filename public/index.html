@@ -100,7 +100,7 @@ a{color:#E6C887}
 <a href="tel:+972544959653" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #D4AF6A; color: #0A0A0B; text-decoration: none; font-weight: 700; padding: 18px 24px; border-radius: 2px; font-size: 18px"><span>התקשרו לשמעון</span><span dir="ltr">0544-959-653</span></a>
 <a href="https://wa.me/972544959653?text=%D7%A9%D7%9C%D7%95%D7%9D%20%D7%A9%D7%9E%D7%A2%D7%95%D7%9F%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%91%D7%A8%D7%A8%20%D7%9C%D7%92%D7%91%D7%99%20%D7%9B%D7%99%D7%95%D7%95%D7%9F%20%D7%A4%D7%A1%D7%A0%D7%AA%D7%A8%2C%20%D7%90%D7%A0%D7%90%20%D7%AA%D7%97%D7%96%D7%95%D7%A8%20%D7%90%D7%9C%D7%99%D7%99." target="_blank" rel="noopener" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; background: transparent; color: #E6C887; text-decoration: none; font-weight: 700; padding: 17px 24px; border: 1.5px solid #D4AF6A; border-radius: 2px; font-size: 18px"><span>שלחו לשמעון וואטסאפ</span><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z" fill="none" stroke="#E6C887" stroke-width="1.8" stroke-linejoin="round"></path></svg></a>
 <div style="font-size: 16px; opacity: 0.85">אזור שירות: מזכרון יעקב עד נתניה</div></div></div></section>
-<footer style="background: #050506; color: #9E9483; font-size: 15px"><div style="max-width: 1200px; margin: 0 auto; padding: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px"><span>שמעון שלאונסקי · כיוון ותיקון פסנתרים בחדרה, בנתניה ובשרון</span><span dir="rtl">0544-959-653 · מזכרון יעקב עד נתניה</span></div></footer>
+<footer style="background: #050506; color: #9E9483; font-size: 15px"><div style="max-width: 1200px; margin: 0 auto; padding: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px"><span>שמעון שלאונסקי · כיוון ותיקון פסנתרים בחדרה, בנתניה ובשרון</span><span dir="rtl">0544-959-653 · מזכרון יעקב עד נתניה</span><span id="siteVer">גרסה 11 · <a href="#" id="checkUpd" style="color:#B9AE98">בדיקת עדכון</a> <span id="updMsg" style="color:#E6C887"></span></span></div></footer>
 </div>
 
 <script>
@@ -152,6 +152,42 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
     if (h.indexOf('tel:') === 0) send(['call']);
     else if (h.indexOf('wa.me') > -1 || h.indexOf('whatsapp') > -1) send(['whatsapp']);
   }, true);
+})();
+</script>
+<script>
+(function () {
+  var V = '11';
+  var bar = null, tip = null;
+  function showNew() {
+    if (bar) return;
+    bar = document.createElement('div');
+    bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;background:#17161A;color:#F5F0E6;border:1px solid #D4AF6A;border-radius:6px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:16px;max-width:92vw';
+    bar.innerHTML = '<span>יש גרסה חדשה של האתר</span>';
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'רענון';
+    b.style.cssText = 'background:#D4AF6A;color:#0A0A0B;border:0;font:inherit;font-weight:700;padding:7px 14px;border-radius:2px;cursor:pointer';
+    b.onclick = function () { location.reload(); };
+    bar.appendChild(b);
+    document.body.appendChild(bar);
+  }
+  function say(text) {
+    if (!tip) return;
+    tip.textContent = text;
+    setTimeout(function () { tip.textContent = ''; }, 5000);
+  }
+  function check(manual) {
+    return fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.version && String(j.version) !== V) { showNew(); if (manual) say('נמצאה גרסה ' + j.version); }
+      else if (manual) say('האתר מעודכן');
+    }).catch(function () { if (manual) say('לא הצלחתי לבדוק עכשיו'); });
+  }
+  var link = document.getElementById('checkUpd');
+  tip = document.getElementById('updMsg');
+  if (link) link.addEventListener('click', function (e) { e.preventDefault(); check(true); });
+  setTimeout(function () { check(false); }, 4000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(false); });
+  setInterval(function () { if (document.visibilityState === 'visible') check(false); }, 10 * 60 * 1000);
 })();
 </script>
 </body>
