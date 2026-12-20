@@ -94,10 +94,7 @@ td:first-child,th:first-child{text-align:right}
 </div>
 
 <div id="dash" class="hidden">
-  <div class="seg" role="group" aria-label="סינון">
-    <button type="button" id="fAll" class="on">כל הכניסות</button><button type="button" id="fIl">רק מישראל</button>
-  </div>
-  <p class="sub hidden" id="ilNote" style="margin:-4px 0 14px">רק כניסות מישראל, לפי הרשת של המבקר. הסינון פועל על כניסות מגרסה 11 והלאה.</p>
+  <p class="sub" id="ilNote" style="margin:-4px 0 14px">מוצגות רק כניסות מישראל, לפי הרשת של המבקר. כניסות מחו"ל לא מוצגות. הספירה מישראל התחילה בגרסה 11.</p>
   <div class="periods" id="periods"></div>
   <h2>פרטים על הכניסות</h2>
   <p class="sub" style="margin:-6px 0 14px">30 הימים האחרונים, לפי מבקרים. המיקום משוער לפי הרשת, ובטלפון סלולרי הוא לפעמים עיר אחרת.</p>
@@ -115,7 +112,7 @@ td:first-child,th:first-child{text-align:right}
     <div class="msg" id="resetMsg"></div>
   </div>
 </div>
-<p class="ver"><span id="siteVer">גרסה 11 · <a href="#" id="checkUpd" style="color:#B9AE98">בדיקת עדכון</a> <span id="updMsg" style="color:#E6C887"></span></span></p>
+<p class="ver"><span id="siteVer">גרסה 14 · <a href="#" id="checkUpd" style="color:#B9AE98">בדיקת עדכון</a> <span id="updMsg" style="color:#E6C887"></span></span></p>
 </div>
 
 <script>
@@ -238,19 +235,9 @@ td:first-child,th:first-child{text-align:right}
       renderDash();
     });
   }
-  var filterIl = false;
-  try { filterIl = localStorage.getItem('shimon_il') === '1'; } catch (e) {}
-  function setFilter(il) {
-    filterIl = il;
-    try { localStorage.setItem('shimon_il', il ? '1' : '0'); } catch (e) {}
-    if (state.data) renderDash();
-  }
-  $('fAll').onclick = function () { setFilter(false); };
-  $('fIl').onclick = function () { setFilter(true); };
+  var filterIl = true;
   function renderDash() {
     var raw = state.data, il = filterIl;
-    $('fAll').classList.toggle('on', !il); $('fIl').classList.toggle('on', il);
-    $('ilNote').classList.toggle('hidden', !il);
     function pick(k) { var isIl = /_il$/.test(k); return il === isIl ? k.replace(/_il$/, '') : null; }
     var d = { today: raw.today, rows: [], totals: [], dims: [] };
     raw.rows.forEach(function (r) { var k = pick(r.kind); if (k) d.rows.push({ day: r.day, kind: k, n: r.n }); });
@@ -315,7 +302,7 @@ td:first-child,th:first-child{text-align:right}
 </script>
 <script>
 (function () {
-  var V = '11';
+  var V = '14';
   var bar = null, tip = null;
   function showNew() {
     if (bar) return;
