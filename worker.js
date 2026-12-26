@@ -53,7 +53,10 @@ async function hit(request, env) {
   const day = israelDay(now);
   const up = 'INSERT INTO counts (day, kind, n) VALUES (?, ?, 1) ON CONFLICT(day, kind) DO UPDATE SET n = n + 1';
   // Visits from Israel are also counted under the same names with _il, so the private area can show Israel only.
-  const il = (request.cf || {}).country === 'IL';
+  // Israel = Cloudflare says IL, or the visitor's own device clock is set to Israel time.
+  // The second check catches Israeli visitors whose network is placed abroad (VPN, relay, some mobile networks).
+  const tz = typeof body.tz === 'string' ? body.tz : '';
+  const il = (request.cf || {}).country === 'IL' || tz === 'Asia/Jerusalem' || tz === 'Asia/Tel_Aviv';
   const stmts = [];
   kinds.forEach((k) => {
     stmts.push(env.DB.prepare(up).bind(day, k));
@@ -62,7 +65,7 @@ async function hit(request, env) {
   // General details for the first visit of a device each day. Only totals are kept: no IP address, no visit-by-visit log.
   if (kinds.includes('visitor')) {
     const cf = request.cf || {};
-    const place = cf.country && cf.country !== 'IL' ? (cf.city ? cf.city + ', ' : '') + cf.country : (cf.city || cf.region || 'לא ידוע');
+    const place = il && cf.country && cf.country !== 'IL' ? 'ישראל, עיר לא ידועה' : (cf.country && cf.country !== 'IL' ? (cf.city ? cf.city + ', ' : '') + cf.country : (cf.city || cf.region || 'לא ידוע'));
     const ua = request.headers.get('user-agent') || '';
     const device = /iPad|Tablet/i.test(ua) ? 'tablet' : (/Mobi|Android|iPhone/i.test(ua) ? 'phone' : 'computer');
     const src = SOURCES.has(body.src) ? body.src : 'other';
