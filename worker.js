@@ -237,7 +237,8 @@ async function passwordLogin(request, env) {
   const fails = (await env.DB.prepare("SELECT kind, n FROM counts WHERE day = ? AND (kind = ? OR kind = 'pwfail-all')").bind(day, ipKey).all()).results;
   const mine = (fails.find((r) => r.kind === ipKey) || {}).n || 0;
   const all = (fails.find((r) => r.kind === 'pwfail-all') || {}).n || 0;
-  if (mine >= 8 || all >= 60) return json({ error: 'locked' }, 429);
+  // v16: the shared ceiling is high, so a stranger cannot lock the owner out for the day; each network still gets 8 tries.
+  if (mine >= 8 || all >= 500) return json({ error: 'locked' }, 429);
   const a = await sha256(enc.encode(pw));
   const b = await sha256(enc.encode(String(env.ADMIN_PASSWORD)));
   if (pw && equalBytes(a, b)) return json({ ok: true }, 200, { 'set-cookie': await newSession(env) });
@@ -398,7 +399,7 @@ function cookie(request, name) {
 }
 
 function json(o, s = 200, h = {}) {
-  return new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
+  return new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', ...h } });
 }
 
 async function sha256(data) { return new Uint8Array(await crypto.subtle.digest('SHA-256', data)); }
