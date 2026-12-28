@@ -49,6 +49,9 @@ td:first-child,th:first-child{text-align:right}
 .seg button.on{background:#D4AF6A;color:#0A0A0B}
 .ver{color:#9E9483;font-size:14px;margin-top:28px;text-align:center}
 .ver a{color:#B9AE98}
+.age{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 18px;background:#17161A;border:1px solid #2E2A22;border-radius:4px;padding:14px 18px;margin:0 0 16px}
+.age .l{font-size:16px}
+.age .n{color:#E6C887;font-weight:700;font-size:20px}
 </style>
 </head>
 <body>
@@ -94,6 +97,7 @@ td:first-child,th:first-child{text-align:right}
 </div>
 
 <div id="dash" class="hidden">
+  <div class="age" id="siteAge"><span class="l">האתר עלה לאוויר 19.12.2026</span><span class="n" id="ageDays"></span></div>
   <p class="sub" id="ilNote" style="margin:-4px 0 14px">מוצגות רק כניסות מישראל, לפי הרשת של המבקר או לפי שעון המכשיר שלו. כניסות מחו"ל לא מוצגות. הספירה מישראל התחילה בגרסה 11.</p>
   <div class="periods" id="periods"></div>
   <h2>פרטים על הכניסות</h2>
@@ -112,7 +116,7 @@ td:first-child,th:first-child{text-align:right}
     <div class="msg" id="resetMsg"></div>
   </div>
 </div>
-<p class="ver"><span id="siteVer">גרסה 16 · <a href="#" id="checkUpd" style="color:#B9AE98">בדיקת עדכון</a> <span id="updMsg" style="color:#E6C887"></span></span></p>
+<p class="ver"><span id="siteVer">גרסה 18 · <a href="#" id="checkUpd" style="color:#B9AE98">בדיקת עדכון</a> <span id="updMsg" style="color:#E6C887"></span></span></p>
 </div>
 
 <script>
@@ -302,7 +306,7 @@ td:first-child,th:first-child{text-align:right}
 </script>
 <script>
 (function () {
-  var V = '16';
+  var V = '18';
   var bar = null, tip = null;
   function showNew() {
     if (bar) return;
@@ -334,6 +338,18 @@ td:first-child,th:first-child{text-align:right}
   setTimeout(function () { check(false); }, 4000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(false); });
   setInterval(function () { if (document.visibilityState === 'visible') check(false); }, 10 * 60 * 1000);
+})();
+</script>
+<script>
+(function () {
+  // Days since the site first went live, counted by the date in Israel.
+  function ilDay() { var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+  function draw() {
+    var n = Math.round((ilDay() - Date.UTC(2026, 11, 19)) / 86400000);
+    var t = n <= 0 ? 'האתר עלה היום' : n === 1 ? 'האתר קיים יום אחד' : n === 2 ? 'האתר קיים יומיים' : 'האתר קיים ' + n + ' ימים';
+    document.getElementById('ageDays').textContent = t;
+  }
+  draw(); setInterval(draw, 60000);
 })();
 </script>
 </body>
